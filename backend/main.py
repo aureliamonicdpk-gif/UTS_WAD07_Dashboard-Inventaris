@@ -19,6 +19,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 class BarangCreate(BaseModel):
     nama: str = Field(..., min_length=1, description="Nama barang inventaris")
     kategori: str = Field(..., min_length=1, description="Kategori barang")
@@ -26,8 +27,13 @@ class BarangCreate(BaseModel):
     lokasi_gudang: str = Field(..., min_length=1, description="Lokasi penyimpanan di gudang")
 
 
+class BarangUpdateStok(BaseModel):
+    jumlah_stok: int = Field(..., ge=0, description="Jumlah stok baru (minimal 0)")
+
+
 class BarangOut(BarangCreate):
     id: int
+
 
 DATA_FILE = Path(__file__).parent / "seed_data.json"
 
@@ -38,6 +44,7 @@ def load_seed_data() -> List[dict]:
 
 
 inventaris_db: List[dict] = load_seed_data()
+
 
 @app.get("/", tags=["Root"])
 def root():
@@ -55,14 +62,43 @@ def get_semua_barang():
     response_model=BarangOut,
     status_code=status.HTTP_201_CREATED,
     tags=["Barang"],
-    summary="Tambah barang baru",
+    summary="Tambah barang baru atau tambah stok barang yang sudah ada",
 )
 def tambah_barang(barang: BarangCreate):
-    """Menambahkan satu data barang baru ke daftar inventaris."""
+    """Jika nama barang sudah ada, jumlah stok otomatis ditambahkan ke data lama tanpa membuat ID baru."""
+    nama_input = barang.nama.strip().lower()
+    for item in inventaris_db:
+        if item["nama"].strip().lower() == nama_input:
+            item["jumlah_stok"] += barang.jumlah_stok
+            item["kategori"] = barang.kategori.strip()
+            item["lokasi_gudang"] = barang.lokasi_gudang.strip()
+            return item
+
     next_id = max((item["id"] for item in inventaris_db), default=0) + 1
-    barang_baru = {"id": next_id, **barang.model_dump()}
+    barang_baru = {
+        "id": next_id,
+        "nama": barang.nama.strip(),
+        "kategori": barang.kategori.strip(),
+        "jumlah_stok": barang.jumlah_stok,
+        "lokasi_gudang": barang.lokasi_gudang.strip(),
+    }
     inventaris_db.append(barang_baru)
     return barang_baru
+
+
+@app.patch(
+    "/barang/{barang_id}",
+    response_model=BarangOut,
+    tags=["Barang"],
+    summary="Update jumlah stok barang",
+)
+def update_stok_barang(barang_id: int, data: BarangUpdateStok):
+    """Memperbarui jumlah stok barang berdasarkan ID."""
+    for item in inventaris_db:
+        if item["id"] == barang_id:
+            item["jumlah_stok"] = data.jumlah_stok
+            return item
+    raise HTTPException(status_code=404, detail="Barang tidak ditemukan")
 
 
 @app.delete(
