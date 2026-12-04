@@ -51,7 +51,12 @@ def root():
     return {"message": "API Dashboard Inventaris berjalan"}
 
 
-@app.get("/barang", response_model=List[BarangOut], tags=["Barang"], summary="Ambil semua data barang")
+@app.get(
+    "/barang",
+    response_model=List[BarangOut],
+    tags=["Barang"],
+    summary="Ambil semua data barang",
+)
 def get_semua_barang():
     """Mengembalikan seluruh daftar barang inventaris yang tersimpan di memori."""
     return inventaris_db
@@ -111,5 +116,8 @@ def hapus_barang(barang_id: int):
     for index, item in enumerate(inventaris_db):
         if item["id"] == barang_id:
             deleted = inventaris_db.pop(index)
-            return {"message": f"Barang '{deleted['nama']}' berhasil dihapus", "id": barang_id}
+            return {
+                "message": f"Barang '{deleted['nama']}' berhasil dihapus",
+                "id": barang_id,
+            }
     raise HTTPException(status_code=404, detail="Barang tidak ditemukan")

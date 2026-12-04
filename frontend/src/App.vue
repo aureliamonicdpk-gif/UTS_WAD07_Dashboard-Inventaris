@@ -23,6 +23,9 @@ const formBarang = ref({
   lokasi_gudang: "",
 });
 
+// State loading per item saat update stok +/-
+const sedangUpdateId = ref(null);
+
 async function ambilDataBarang() {
   statusFetch.value = "loading";
   pesanError.value = "";
@@ -75,17 +78,19 @@ async function tambahBarang() {
 
     await ambilDataBarang();
   } catch (err) {
-    pesanFormError.value = "Gagal menyimpan barang. Periksa kembali isian form dan koneksi backend.";
+    pesanFormError.value =
+      "Gagal menyimpan barang. Periksa kembali isian form dan koneksi backend.";
     console.error(err);
   } finally {
     sedangMenyimpan.value = false;
   }
 }
 
-async function ubahStok(item, selisih) {
-  const stokBaru = item.jumlah_stok + selisih;
+async function ubahStok(item, perubahan) {
+  const stokBaru = item.jumlah_stok + perubahan;
   if (stokBaru < 0) return;
 
+  sedangUpdateId.value = item.id;
   try {
     const response = await fetch(`${API_URL}/${item.id}`, {
       method: "PATCH",
@@ -97,14 +102,13 @@ async function ubahStok(item, selisih) {
       throw new Error(`Gagal update stok (Status: ${response.status})`);
     }
 
-    const dataTerbaru = await response.json();
-    const index = daftarBarang.value.findIndex((b) => b.id === item.id);
-    if (index !== -1) {
-      daftarBarang.value[index] = dataTerbaru;
-    }
+    const updated = await response.json();
+    item.jumlah_stok = updated.jumlah_stok;
   } catch (err) {
     alert("Gagal memperbarui stok. Pastikan server backend aktif.");
     console.error(err);
+  } finally {
+    sedangUpdateId.value = null;
   }
 }
 
@@ -161,7 +165,9 @@ const stokMenipisDanHabis = computed(() => {
 });
 
 const jumlahKategori = computed(() => {
-  const daftarKategori = daftarBarang.value.map((item) => item.kategori.trim().toLowerCase());
+  const daftarKategori = daftarBarang.value.map((item) =>
+    item.kategori.trim().toLowerCase()
+  );
   return new Set(daftarKategori).size;
 });
 
@@ -228,11 +234,21 @@ onMounted(() => {
       <form @submit.prevent="tambahBarang" class="form-grid">
         <div class="form-group">
           <label>Nama Barang</label>
-          <input v-model="formBarang.nama" type="text" required placeholder="Contoh: Proyektor Epson" />
+          <input
+            v-model="formBarang.nama"
+            type="text"
+            required
+            placeholder="Contoh: Proyektor Epson"
+          />
         </div>
         <div class="form-group">
           <label>Kategori</label>
-          <input v-model="formBarang.kategori" type="text" required placeholder="Contoh: Elektronik" />
+          <input
+            v-model="formBarang.kategori"
+            type="text"
+            required
+            placeholder="Contoh: Elektronik"
+          />
         </div>
         <div class="form-group">
           <label>Jumlah Stok</label>
@@ -240,7 +256,12 @@ onMounted(() => {
         </div>
         <div class="form-group">
           <label>Lokasi Gudang</label>
-          <input v-model="formBarang.lokasi_gudang" type="text" required placeholder="Contoh: Rak A4" />
+          <input
+            v-model="formBarang.lokasi_gudang"
+            type="text"
+            required
+            placeholder="Contoh: Rak A4"
+          />
         </div>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary" :disabled="sedangMenyimpan">
@@ -286,23 +307,31 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="item in barangTerurut" :key="item.id">
-            <td>{{ item.id }}</td>
-            <td>{{ item.nama }}</td>
-            <td>{{ item.kategori }}</td>
-            <td>
+            <td data-label="ID">{{ item.id }}</td>
+            <td data-label="Nama Barang">{{ item.nama }}</td>
+            <td data-label="Kategori">{{ item.kategori }}</td>
+            <td data-label="Stok">
               <div class="stok-control">
                 <button
                   @click="ubahStok(item, -1)"
                   class="btn-stok"
-                  :disabled="item.jumlah_stok === 0"
+                  :disabled="item.jumlah_stok <= 0 || sedangUpdateId === item.id"
+                  aria-label="Kurangi stok"
                 >
                   -
                 </button>
                 <span class="stok-angka">{{ item.jumlah_stok }}</span>
-                <button @click="ubahStok(item, 1)" class="btn-stok">+</button>
+                <button
+                  @click="ubahStok(item, 1)"
+                  class="btn-stok"
+                  :disabled="sedangUpdateId === item.id"
+                  aria-label="Tambah stok"
+                >
+                  +
+                </button>
               </div>
             </td>
-            <td>
+            <td data-label="Status">
               <span
                 class="badge"
                 :class="{
@@ -314,8 +343,8 @@ onMounted(() => {
                 {{ getLabelStatus(item.jumlah_stok) }}
               </span>
             </td>
-            <td>{{ item.lokasi_gudang }}</td>
-            <td>
+            <td data-label="Lokasi Gudang">{{ item.lokasi_gudang }}</td>
+            <td data-label="Aksi">
               <button @click="hapusBarang(item.id, item.nama)" class="btn btn-danger">
                 Hapus
               </button>
@@ -328,20 +357,36 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 20px;
-  font-family: system-ui, -apple-system, sans-serif;
+.container,
+.container * {
+  box-sizing: border-box;
 }
 
+.container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #111827;
+}
+
+/* Header */
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 20px;
 }
 
+.header h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.25;
+}
+
+/* 4 Tile Ringkasan Statistik */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -350,13 +395,14 @@ onMounted(() => {
 }
 
 .tile {
-  background: #f9fafb;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .tile-label {
@@ -365,10 +411,12 @@ onMounted(() => {
 }
 
 .tile-value {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
+  font-weight: 700;
   color: #111827;
 }
 
+/* Toolbar */
 .toolbar {
   display: flex;
   gap: 10px;
@@ -377,31 +425,42 @@ onMounted(() => {
 
 .search-input {
   flex: 1;
-  padding: 8px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-
-.form-card {
-  background: #f9fafb;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  padding: 16px;
+  font-size: 0.95rem;
+  background: #ffffff;
+}
+
+.search-input:focus,
+.form-group input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Form Tambah Barang */
+.form-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 18px;
   margin-bottom: 20px;
 }
 
 .form-card h2 {
-  margin: 0 0 12px 0;
+  margin: 0 0 14px 0;
   font-size: 1.1rem;
 }
 
 .form-error {
   color: #991b1b;
   background: #fee2e2;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 6px;
   margin-bottom: 12px;
+  font-size: 0.9rem;
 }
 
 .form-grid {
@@ -413,7 +472,7 @@ onMounted(() => {
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .form-group label {
@@ -423,28 +482,41 @@ onMounted(() => {
 }
 
 .form-group input {
-  padding: 8px 10px;
+  width: 100%;
+  padding: 9px 10px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
+  font-size: 0.95rem;
+  background: #ffffff;
 }
 
 .form-actions {
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
+  margin-top: 4px;
 }
 
+/* Tombol */
 .btn {
-  padding: 8px 14px;
+  padding: 10px 14px;
   background-color: #1e40af;
-  color: white;
+  color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  opacity: 0.9;
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -458,10 +530,11 @@ onMounted(() => {
 
 .btn-danger {
   background-color: #b91c1c;
-  padding: 6px 10px;
-  font-size: 0.85rem;
+  padding: 6px 12px;
+  font-size: 0.82rem;
 }
 
+/* Kontrol Stok +/- */
 .stok-control {
   display: inline-flex;
   align-items: center;
@@ -471,16 +544,23 @@ onMounted(() => {
 .stok-angka {
   min-width: 24px;
   text-align: center;
+  font-weight: 600;
 }
 
 .btn-stok {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 1px solid #d1d5db;
   background: #f3f4f6;
-  border-radius: 4px;
+  color: #111827;
+  border-radius: 6px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.btn-stok:hover:not(:disabled) {
+  background: #e5e7eb;
 }
 
 .btn-stok:disabled {
@@ -488,12 +568,14 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
+/* Badge Status */
 .badge {
   display: inline-block;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .badge-aman {
@@ -511,20 +593,29 @@ onMounted(() => {
   color: #991b1b;
 }
 
+/* State Box */
 .state-box {
-  padding: 24px;
+  padding: 28px 16px;
   text-align: center;
-  background: #f3f4f6;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  color: #374151;
 }
 
 .state-box.error {
   background: #fee2e2;
+  border-color: #fecaca;
   color: #991b1b;
 }
 
+/* Tabel Desktop & Tablet */
 .table-wrapper {
-  overflow-x: auto;
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
 }
 
 table {
@@ -534,12 +625,156 @@ table {
 
 th,
 td {
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  padding: 12px;
+  border-bottom: 1px solid #e5e7eb;
   text-align: left;
+  font-size: 0.92rem;
 }
 
 th {
   background-color: #f9fafb;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+/* Tablet (<= 768px) */
+@media (max-width: 768px) {
+  .container {
+    padding: 18px 16px;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 1 1 100%;
+  }
+
+  .toolbar .btn {
+    flex: 1 1 calc(50% - 5px);
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile (<= 640px, termasuk 375px) */
+@media (max-width: 640px) {
+  .container {
+    padding: 14px 12px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .header h1 {
+    font-size: 1.35rem;
+  }
+
+  .header .btn {
+    width: 100%;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .tile {
+    padding: 12px;
+  }
+
+  .tile-label {
+    font-size: 0.78rem;
+  }
+
+  .tile-value {
+    font-size: 1.35rem;
+  }
+
+  .toolbar {
+    flex-direction: column;
+  }
+
+  .toolbar .btn,
+  .form-actions .btn {
+    width: 100%;
+  }
+
+  .table-wrapper {
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody {
+    display: block;
+    width: 100%;
+  }
+
+  tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  tbody tr {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 6px 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  tbody tr:hover {
+    background-color: #ffffff;
+  }
+
+  tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.88rem;
+    text-align: right;
+  }
+
+  tbody td:last-child {
+    border-bottom: none;
+  }
+
+  tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #4b5563;
+    text-align: left;
+    flex-shrink: 0;
+  }
 }
 </style>
