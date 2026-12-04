@@ -1,0 +1,22 @@
+[
+  { "id": 1, "nama": "Laptop Lenovo ThinkPad", "kategori": "Elektronik", "jumlah_stok": 15, "lokasi_gudang": "Rak A1" },
+  { "id": 2, "nama": "Monitor LG 24 Inch", "kategori": "Elektronik", "jumlah_stok": 8, "lokasi_gudang": "Rak A2" },
+  { "id": 3, "nama": "Keyboard Mechanical Logitech", "kategori": "Elektronik", "jumlah_stok": 0, "lokasi_gudang": "Rak A2" },
+  { "id": 4, "nama": "Mouse Wireless B170", "kategori": "Elektronik", "jumlah_stok": 25, "lokasi_gudang": "Rak A3" },
+  { "id": 5, "nama": "Kabel HDMI 2 Meter", "kategori": "Elektronik", "jumlah_stok": 4, "lokasi_gudang": "Rak A3" },
+  { "id": 6, "nama": "Kertas HVS A4 80gr", "kategori": "ATK", "jumlah_stok": 40, "lokasi_gudang": "Rak B1" },
+  { "id": 7, "nama": "Pulpen Gel Hitam Box", "kategori": "ATK", "jumlah_stok": 18, "lokasi_gudang": "Rak B1" },
+  { "id": 8, "nama": "Spidol Whiteboard Snowman", "kategori": "ATK", "jumlah_stok": 5, "lokasi_gudang": "Rak B2" },
+  { "id": 9, "nama": "Map Plastik L", "kategori": "ATK", "jumlah_stok": 0, "lokasi_gudang": "Rak B2" },
+  { "id": 10, "nama": "Stapler Besar Kenko", "kategori": "ATK", "jumlah_stok": 12, "lokasi_gudang": "Rak B3" },
+  { "id": 11, "nama": "Kursi Kerja Ergonomis", "kategori": "Furnitur", "jumlah_stok": 14, "lokasi_gudang": "Gudang C1" },
+  { "id": 12, "nama": "Meja Kantor Kayu 120cm", "kategori": "Furnitur", "jumlah_stok": 6, "lokasi_gudang": "Gudang C1" },
+  { "id": 13, "nama": "Lemari Arsip Besi", "kategori": "Furnitur", "jumlah_stok": 3, "lokasi_gudang": "Gudang C2" },
+  { "id": 14, "nama": "Rak Buku 4 Susun", "kategori": "Furnitur", "jumlah_stok": 0, "lokasi_gudang": "Gudang C2" },
+  { "id": 15, "nama": "Lampu Meja LED", "kategori": "Furnitur", "jumlah_stok": 11, "lokasi_gudang": "Gudang C3" },
+  { "id": 16, "nama": "Tisu Wajah 250 Sheet", "kategori": "Kebersihan", "jumlah_stok": 30, "lokasi_gudang": "Rak D1" },
+  { "id": 17, "nama": "Cairan Pembersih Lantai 1L", "kategori": "Kebersihan", "jumlah_stok": 9, "lokasi_gudang": "Rak D1" },
+  { "id": 18, "nama": "Hand Sanitizer 500ml", "kategori": "Kebersihan", "jumlah_stok": 22, "lokasi_gudang": "Rak D2" },
+  { "id": 19, "nama": "Kantong Sampah Hitam Besar", "kategori": "Kebersihan", "jumlah_stok": 2, "lokasi_gudang": "Rak D2" },
+  { "id": 20, "nama": "Kain Lap Microfiber", "kategori": "Kebersihan", "jumlah_stok": 16, "lokasi_gudang": "Rak D3" }
+]
